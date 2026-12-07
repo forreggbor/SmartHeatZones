@@ -241,6 +241,9 @@ class SmartHeatZoneClimate(ClimateEntity, RestoreEntity):
     """Zone thermostat entity v1.6.0."""
 
     _attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT]
+    # HA 2026.11 renamed the temperature members to native_*. The old names stay as aliases for older HA
+    # (see hacs.json); defining both in this class also keeps newer HA from reporting them as deprecated.
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_supported_features = (
         ClimateEntityFeature.TARGET_TEMPERATURE |
@@ -1460,12 +1463,16 @@ class SmartHeatZoneClimate(ClimateEntity, RestoreEntity):
         return "heating" if self._is_heating else "idle"
 
     @property
-    def current_temperature(self) -> Optional[float]:
+    def native_current_temperature(self) -> Optional[float]:
         return self._current_temp
 
     @property
-    def target_temperature(self) -> float:
+    def native_target_temperature(self) -> float:
         return self._target_temp
+
+    # Aliases for HA older than 2026.11
+    current_temperature = native_current_temperature
+    target_temperature = native_target_temperature
 
     def _door_open(self) -> bool:
         """True if any door/window sensor of the zone is open."""

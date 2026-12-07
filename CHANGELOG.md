@@ -2,6 +2,16 @@
 
 This is the single changelog of the project. Detailed notes of older releases are kept in [docs/release-notes](docs/release-notes/).
 
+## Version 1.14.3 (2026-12-07) – Maintenance Release
+
+| Category | Description |
+|----------|-------------|
+| Changed  | Ready for Home Assistant's new temperature naming, so the three warnings in the log are gone |
+
+### Changed
+
+- **Home Assistant deprecation warnings.** Home Assistant 2026.11 renamed how thermostats report their temperatures and unit, and warned that the old way stops working in 2027.11. Zones now use the new names, and older Home Assistant versions keep working as before (closes #32).
+
 ## Version 1.14.2 (2026-11-26) – Maintenance Release
 
 | Category | Description |

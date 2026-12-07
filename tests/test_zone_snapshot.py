@@ -201,3 +201,13 @@ async def test_the_schedule_follows_the_home_assistant_time_zone(hass, freezer):
 
     assert hass.states.get(CLIMATE).attributes["temperature"] == 22.0  # Day, not Night
     assert snap(hass)["next_change"]["at"] == "22:00"
+
+
+async def test_native_and_old_temperature_members_agree(hass):
+    """#32: HA 2026.11+ reads the native_ members, older versions the old names."""
+    await setup_zone(hass, temp="19.5")
+    zone = hass.data[DOMAIN][DATA_BOILER_MAIN].get_zone_entities()[0]
+
+    assert zone.native_current_temperature == zone.current_temperature == 19.5
+    assert zone.native_target_temperature == zone.target_temperature == 21.0
+    assert zone._attr_native_temperature_unit == zone._attr_temperature_unit
