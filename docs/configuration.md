@@ -66,6 +66,18 @@ Each zone options screen shows:
 - `0` minutes on means no heating. The on time is scaled with the outdoor temperature (same bands as adaptive hysteresis)
 - Details: [Limp mode](advanced-features.md#limp-mode)
 
+**Heating history** (common settings)
+- **History retention (days):** default 90, 7 to 365. How long the integration keeps its own log of the boiler and zone heating, independent of the Home Assistant recorder
+- Details: [Heating history](advanced-features.md#heating-history)
+
+**No-rise Check** (all optional)
+- **Purpose:** stop a zone that heats while the temperature it is controlled by does not rise, for example on a backup sensor in another room or on a sensor whose value is frozen
+- **Common settings, radiator / underfloor (minutes):** default 90 / 150. A zone can override them with its own field (empty inherits)
+- **Trips** when the zone has heated for this long without the reading rising by 0.2 °C. Every such rise starts a new window, and so does a pause in heating or a switch to another sensor
+- A tripped zone runs in limp mode until the sensor reports again (backup trip), its value changes (own sensor trip) or you switch the zone off and on. The trip is forgotten at a restart
+- `0` switches the check off. A sensor that reports in coarse steps (for example 0.5 °C) needs a longer window, or `0`
+- Details: [No-rise check](advanced-features.md#no-rise-check)
+
 **Heating Mode** (REQUIRED)
 - **🔥 Radiator:**
   - Uses hysteresis for smooth operation

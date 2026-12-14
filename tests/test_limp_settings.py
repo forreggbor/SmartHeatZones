@@ -18,6 +18,9 @@ from custom_components.smartheatzones.const import (
     CONF_LIMP_UNDERFLOOR_ON,
     CONF_LIMP_UNDERFLOOR_PERIOD,
     CONF_OUTDOOR_BACKUP_SENSOR,
+    CONF_RISE_WINDOW,
+    CONF_RISE_WINDOW_RADIATOR,
+    CONF_RISE_WINDOW_UNDERFLOOR,
     CONF_SENSOR,
     CONF_ZONE_RELAYS,
     DATA_BOILER_MAIN,
@@ -194,6 +197,43 @@ async def test_zone_options_flow_clears_backup_and_override_and_validates_the_pa
     assert (attrs["limp_on_minutes"], attrs["limp_period_minutes"]) == (10, 60)  # inherited again
 
 
+async def test_rise_windows_are_saved_and_cleared_by_the_options_flows(hass):
+    async_mock_service(hass, "switch", "turn_on")
+    async_mock_service(hass, "switch", "turn_off")
+    zone = await setup_zone(hass, temp="21.0")
+    common = common_entry(hass)
+    result = await hass.config_entries.options.async_init(common.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={"boiler_main": BOILER, "outdoor_temp_sensor": "sensor.outdoor", CONF_RISE_WINDOW_RADIATOR: 120, CONF_RISE_WINDOW_UNDERFLOOR: 0},
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert common.options[CONF_RISE_WINDOW_RADIATOR] == 120
+    assert common.options[CONF_RISE_WINDOW_UNDERFLOOR] == 0
+    await hass.async_block_till_done()
+
+    base = {CONF_HEATING_MODE: "radiator", "thermostat_type": "wall", "sensor_entity_id": SENSOR, "relay_entities": [RELAY]}
+    result = await hass.config_entries.options.async_init(zone.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], user_input={**base, CONF_RISE_WINDOW: 45})
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert zone.options[CONF_RISE_WINDOW] == 45
+    await hass.async_block_till_done()
+
+    result = await hass.config_entries.options.async_init(zone.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], user_input=base)
+    assert CONF_RISE_WINDOW not in zone.options
+
+
+async def test_zone_options_form_descriptions_are_dicts(hass):
+    """Home Assistant calls .get() on every field description, so a string breaks the form (#33)."""
+    async_mock_service(hass, "switch", "turn_on")
+    async_mock_service(hass, "switch", "turn_off")
+    zone = await setup_zone(hass, temp="21.0")
+    result = await hass.config_entries.options.async_init(zone.entry_id)
+    wrong = [str(key) for key in result["data_schema"].schema if not isinstance(key.description, (dict, type(None)))]
+    assert wrong == []
+
+
 async def test_boiler_mismatch_is_logged_once(hass, caplog):
     async_mock_service(hass, "switch", "turn_on")
     async_mock_service(hass, "switch", "turn_off")
@@ -203,3 +243,23 @@ async def test_boiler_mismatch_is_logged_once(hass, caplog):
         await boiler.turn_on("switch.other_boiler", zone="Bath")
         await boiler.turn_on("switch.other_boiler", zone="Bath")
     assert caplog.text.count("needs a Home Assistant restart") == 1
+
+
+async def test_common_options_save_without_an_outdoor_sensor(hass):
+    await setup_zone(hass)
+    common = common_entry(hass)
+    flow = await hass.config_entries.options.async_init(common.entry_id)
+    flow = await hass.config_entries.options.async_configure(flow["flow_id"], user_input={"boiler_main": BOILER})
+    assert flow["type"] is FlowResultType.CREATE_ENTRY
+    assert "outdoor_temp_sensor" not in (common.options or common.data)
+
+
+async def test_a_cleared_outdoor_sensor_is_removed(hass):
+    await setup_zone(hass, common_extra={"outdoor_temp_sensor": "sensor.outdoor"})
+    common = common_entry(hass)
+    flow = await hass.config_entries.options.async_init(common.entry_id)
+    flow = await hass.config_entries.options.async_configure(flow["flow_id"], user_input={"boiler_main": BOILER})
+    assert flow["type"] is FlowResultType.CREATE_ENTRY
+    effective = common.options or common.data  # what the zones read
+    assert "outdoor_temp_sensor" not in effective
+    assert effective["adaptive_hysteresis_enabled"] is False

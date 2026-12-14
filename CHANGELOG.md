@@ -2,6 +2,45 @@
 
 This is the single changelog of the project. Detailed notes of older releases are kept in [docs/release-notes](docs/release-notes/).
 
+## Version 1.16.0 (2026-12-14) – Feature Release
+
+| Category | Description |
+|----------|-------------|
+| Added    | The integration keeps its own heating history, independent of the Home Assistant recorder |
+| Added    | How many days the history is kept can be set in the common settings |
+| Fixed    | The common settings can be saved without an outdoor temperature sensor, and a set one can be removed |
+
+### Added
+
+- **Own heating history.** The system now records when the boiler and each zone were heating, with the measured and target temperatures. A dashboard card that supports it can show weeks of history, not only the few days Home Assistant keeps by default. The history starts with this version; earlier days are not filled in (closes #35).
+- **History retention setting.** The common settings have a new field for how many days the history is kept: 90 by default, from 7 to 365. Older days are removed automatically.
+
+### Fixed
+
+- **Outdoor temperature sensor is really optional in the common settings.** Without an outdoor sensor, saving the common settings could fail, and a sensor once chosen could not be cleared. Both work now (closes #36).
+
+## Version 1.15.0 (2026-12-14) – Feature Release
+
+| Category | Description |
+|----------|-------------|
+| Added    | A zone that heats without the temperature rising switches to limp mode and tells you |
+| Added    | The waiting time of this check can be set per heating mode and per zone, or switched off |
+
+### Added
+
+- **No-rise check.** A temperature sensor can show a value and still not see the heating, for example a backup sensor on another floor. Until now such a zone could heat for hours. If a zone now heats for 90 minutes (radiator) or 150 minutes (underfloor) without the temperature rising by at least 0.2 °C, it switches to limp mode and shows a notification. It returns to normal when its sensor reports again or you switch the zone off and on (closes #34).
+- **Settings for the check.** The two waiting times are in the common settings, and each zone can have its own. A value of 0 switches the check off. The check is on by default after the update.
+
+## Version 1.14.4 (2026-12-14) – Maintenance Release
+
+| Category | Description |
+|----------|-------------|
+| Fixed    | Tools that read the zone settings form through Home Assistant no longer fail with an error |
+
+### Fixed
+
+- **Zone settings form.** The daily schedule fields of the zone settings carried their help text in a form Home Assistant does not accept. Tools that read the form through Home Assistant stopped with an error, so they could not view or change the zone settings. The settings page itself looks the same (closes #33).
+
 ## Version 1.14.3 (2026-12-07) – Maintenance Release
 
 | Category | Description |

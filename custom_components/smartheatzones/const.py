@@ -238,5 +238,24 @@ OUTDOOR_SOURCE_LIVE = "live"
 OUTDOOR_SOURCE_BACKUP = "backup"
 OUTDOOR_SOURCE_ESTIMATE = "estimate"
 OUTDOOR_SOURCE_NONE = "none"
+# No-rise guard: heating without the controlling temperature rising switches the zone to limp mode.
+# Window length in minutes (0 = off): common values per heating mode, optional zone override.
+CONF_RISE_WINDOW = "no_rise_min"
+CONF_RISE_WINDOW_RADIATOR = "no_rise_radiator_min"
+CONF_RISE_WINDOW_UNDERFLOOR = "no_rise_underfloor_min"
+DEFAULT_RISE_WINDOW_RADIATOR = 90
+DEFAULT_RISE_WINDOW_UNDERFLOOR = 150
+MAX_RISE_WINDOW = 720
+RISE_STEP = 0.2  # °C a reading has to gain within the window
+FAULT_NO_RISE = "no_temperature_rise"
+
+# --- Heating history ------------------------------------------------------------
+CONF_HISTORY_DAYS = "history_days"  # retention of the own heating log, common settings
+DEFAULT_HISTORY_DAYS = 90
+MIN_HISTORY_DAYS = 7
+MAX_HISTORY_DAYS = 365
+HISTORY_SCHEMA = 1  # version of the history answer and of the day files
+DATA_HISTORY = "history"
+
 ERR_NO_COMMON_SETTINGS = "Common settings must be configured first"  # NEW v1.6.0
 ERR_CANNOT_DELETE_COMMON = "Cannot delete common settings while zones exist"  # NEW v1.6.0

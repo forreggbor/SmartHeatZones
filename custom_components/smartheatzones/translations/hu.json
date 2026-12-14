@@ -17,7 +17,10 @@
           "limp_underfloor_on_min": "Korlátozott üzem – padlófűtés: bekapcsolt perc",
           "limp_underfloor_period_min": "Korlátozott üzem – padlófűtés: periódus (perc)",
           "limp_outdoor_cutoff": "Korlátozott üzem – kültéri leállítási határ (°C)",
-          "outdoor_backup_sensor": "Tartalék kültéri forrás (opcionális)"
+          "outdoor_backup_sensor": "Tartalék kültéri forrás (opcionális)",
+          "no_rise_radiator_min": "Emelkedés-figyelés – radiátor: perc",
+          "no_rise_underfloor_min": "Emelkedés-figyelés – padlófűtés: perc",
+          "history_days": "Előzmény megőrzése (nap)"
         },
         "data_description": {
           "boiler_main": "Közös kazán főkapcsoló (minden zónánál ugyanaz legyen)",
@@ -31,7 +34,10 @@
           "limp_underfloor_on_min": "Ha egy zóna hőmérője nem megbízható és nincs tartalék, a padlófűtéses zóna periódusonként ennyi percig fűt (0 = nem fűt).",
           "limp_underfloor_period_min": "A ciklus hossza percben (10–720).",
           "limp_outdoor_cutoff": "Ha a kültéri hőmérséklet (vagy a becslése) eléri ezt az értéket, a korlátozott üzem nem fűt (nyári védelem). Üresen hagyva kikapcsolva.",
-          "outdoor_backup_sensor": "Időjárás-entitás (weather.*) vagy szenzor, amelyet a korlátozott üzem használ, ha a kültéri hőmérő kiesik."
+          "outdoor_backup_sensor": "Időjárás-entitás (weather.*) vagy szenzor, amelyet a korlátozott üzem használ, ha a kültéri hőmérő kiesik.",
+          "no_rise_radiator_min": "Ha egy radiátoros zóna ennyi ideig fűt úgy, hogy a hőmérséklet nem emelkedik 0,2 °C-ot, korlátozott üzemre vált. 0 = kikapcsolva.",
+          "no_rise_underfloor_min": "Ugyanez a padlófűtéses zónákra. 0 = kikapcsolva.",
+          "history_days": "Ennyi napig őrzi a rendszer a saját fűtési előzményt (7–365)."
         }
       },
       "zone": {
@@ -50,7 +56,8 @@
           "backup_sensor": "Tartalék hőmérő (opcionális)",
           "backup_sensor_offset": "Tartalék hőmérő korrekció (°C)",
           "limp_on_min": "Korlátozott üzem felülírása: bekapcsolt perc",
-          "limp_period_min": "Korlátozott üzem felülírása: periódus (perc)"
+          "limp_period_min": "Korlátozott üzem felülírása: periódus (perc)",
+          "no_rise_min": "Emelkedés-figyelés: perc"
         },
         "data_description": {
           "title": "A fűtési zóna egyedi neve (pl. Földszint, Emelet)",
@@ -65,7 +72,8 @@
           "backup_sensor": "Ha a zóna hőmérője kiesik, a zóna erre vált át. Ha ez is kiesik, korlátozott üzem indul.",
           "backup_sensor_offset": "A tartalék hőmérő értékéhez hozzáadódik (például radiátorra szerelt hőmérőnél negatív érték).",
           "limp_on_min": "Üresen hagyva a közös beállítás érvényes. A két felülíró mezőt együtt kell kitölteni.",
-          "limp_period_min": "Üresen hagyva a közös beállítás érvényes. A két felülíró mezőt együtt kell kitölteni."
+          "limp_period_min": "Üresen hagyva a közös beállítás érvényes. A két felülíró mezőt együtt kell kitölteni.",
+          "no_rise_min": "Üresen a fűtési mód közös beállítása érvényes; a 0 ebben a zónában kikapcsolja a figyelést."
         }
       }
     },
@@ -101,7 +109,10 @@
           "limp_underfloor_on_min": "Korlátozott üzem – padlófűtés: bekapcsolt perc",
           "limp_underfloor_period_min": "Korlátozott üzem – padlófűtés: periódus (perc)",
           "limp_outdoor_cutoff": "Korlátozott üzem – kültéri leállítási határ (°C)",
-          "outdoor_backup_sensor": "Tartalék kültéri forrás (opcionális)"
+          "outdoor_backup_sensor": "Tartalék kültéri forrás (opcionális)",
+          "no_rise_radiator_min": "Emelkedés-figyelés – radiátor: perc",
+          "no_rise_underfloor_min": "Emelkedés-figyelés – padlófűtés: perc",
+          "history_days": "Előzmény megőrzése (nap)"
         },
         "data_description": {
           "boiler_main": "Közös kazán főkapcsoló (minden zónánál ugyanaz legyen)",
@@ -115,7 +126,10 @@
           "limp_underfloor_on_min": "Ha egy zóna hőmérője nem megbízható és nincs tartalék, a padlófűtéses zóna periódusonként ennyi percig fűt (0 = nem fűt).",
           "limp_underfloor_period_min": "A ciklus hossza percben (10–720).",
           "limp_outdoor_cutoff": "Ha a kültéri hőmérséklet (vagy a becslése) eléri ezt az értéket, a korlátozott üzem nem fűt (nyári védelem). Üresen hagyva kikapcsolva.",
-          "outdoor_backup_sensor": "Időjárás-entitás (weather.*) vagy szenzor, amelyet a korlátozott üzem használ, ha a kültéri hőmérő kiesik."
+          "outdoor_backup_sensor": "Időjárás-entitás (weather.*) vagy szenzor, amelyet a korlátozott üzem használ, ha a kültéri hőmérő kiesik.",
+          "no_rise_radiator_min": "Ha egy radiátoros zóna ennyi ideig fűt úgy, hogy a hőmérséklet nem emelkedik 0,2 °C-ot, korlátozott üzemre vált. 0 = kikapcsolva.",
+          "no_rise_underfloor_min": "Ugyanez a padlófűtéses zónákra. 0 = kikapcsolva.",
+          "history_days": "Ennyi napig őrzi a rendszer a saját fűtési előzményt (7–365)."
         }
       },
       "zone": {
@@ -149,7 +163,8 @@
           "backup_sensor": "Tartalék hőmérő (opcionális)",
           "backup_sensor_offset": "Tartalék hőmérő korrekció (°C)",
           "limp_on_min": "Korlátozott üzem felülírása: bekapcsolt perc",
-          "limp_period_min": "Korlátozott üzem felülírása: periódus (perc)"
+          "limp_period_min": "Korlátozott üzem felülírása: periódus (perc)",
+          "no_rise_min": "Emelkedés-figyelés: perc"
         },
         "data_description": {
           "heating_mode": "Válaszd ki a fűtési módot a zóna típusa alapján",
@@ -167,7 +182,8 @@
           "backup_sensor": "Ha a zóna hőmérője kiesik, a zóna erre vált át. Ha ez is kiesik, korlátozott üzem indul.",
           "backup_sensor_offset": "A tartalék hőmérő értékéhez hozzáadódik (például radiátorra szerelt hőmérőnél negatív érték).",
           "limp_on_min": "Üresen hagyva a közös beállítás érvényes. A két felülíró mezőt együtt kell kitölteni.",
-          "limp_period_min": "Üresen hagyva a közös beállítás érvényes. A két felülíró mezőt együtt kell kitölteni."
+          "limp_period_min": "Üresen hagyva a közös beállítás érvényes. A két felülíró mezőt együtt kell kitölteni.",
+          "no_rise_min": "Üresen a fűtési mód közös beállítása érvényes; a 0 ebben a zónában kikapcsolja a figyelést."
         }
       }
     },
@@ -248,6 +264,9 @@
     },
     "failsafe_sensor_limp": {
       "message": "A(z) {zone} zóna egyik hőmérője sem használható ({cause}). Korlátozott üzem: {on} perc fűtés {period} percenként.{diagnosis}"
+    },
+    "failsafe_no_rise": {
+      "message": "A(z) {zone} zóna {minutes} percig fűtött úgy, hogy a(z) {sensor} értéke nem emelkedett ({cause}). Korlátozott üzem: {on} perc fűtés {period} percenként. Ellenőrizd a hőmérőt, a zóna reléjét és a kazánt.{diagnosis}"
     },
     "failsafe_relay": {
       "message": "A(z) {zone} zóna relé(i) nem elérhetők {minutes} perce: {relays}. A fűtés addig nem vezérelhető, amíg vissza nem térnek."

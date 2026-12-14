@@ -55,6 +55,7 @@ from .const import (
     DATA_BOILER_MAIN,
     DATA_ENTRIES,
     DATA_COMMON_SETTINGS,
+    DATA_HISTORY,
     CONF_IS_COMMON_SETTINGS,
     COMMON_SETTINGS_TITLE,
     ERR_NO_COMMON_SETTINGS,
@@ -62,6 +63,7 @@ from .const import (
     LOG_PREFIX,
 )
 from .boiler_manager import BoilerManager
+from .history_recorder import HistoryRecorder, async_register_history_api
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -112,6 +114,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
         if DATA_BOILER_MAIN not in hass.data[DOMAIN]:
             hass.data[DOMAIN][DATA_BOILER_MAIN] = BoilerManager(hass)
             _LOGGER.debug("%s BoilerManager instance created", LOG_PREFIX)
+
+        # The heating history: started first, the overview announces it
+        try:
+            recorder = HistoryRecorder(hass, hass.data[DOMAIN][DATA_BOILER_MAIN])
+            await recorder.async_start()
+            async_register_history_api(hass)
+            hass.data[DOMAIN][DATA_HISTORY] = recorder
+        except Exception:
+            _LOGGER.exception("%s Starting the heating history FAILED - heating is not affected", LOG_PREFIX)
 
         # Common settings create only the overview sensor. A change is applied by reloading the zones (never this entry).
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS_COMMON)
@@ -190,6 +201,12 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry):
         # Common settings unload: the overview entity first, the settings stay until it is gone
         unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS_COMMON)
         if unload_ok:
+            recorder = hass.data[DOMAIN].pop(DATA_HISTORY, None)
+            if recorder:
+                try:
+                    await recorder.async_stop()  # before the settings go: it reads the retention
+                except Exception:
+                    _LOGGER.exception("%s Stopping the heating history FAILED", LOG_PREFIX)
             hass.data[DOMAIN].pop(DATA_COMMON_SETTINGS, None)
             _LOGGER.info("%s Common settings unloaded", LOG_PREFIX)
         else:

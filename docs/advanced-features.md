@@ -146,7 +146,7 @@ SmartHeatZones never keeps heating on the strength of a sensor it cannot trust, 
 1. **Zone sensor healthy** - normal control.
 2. **Zone sensor lost, backup sensor healthy** - normal control on the backup sensor (its reading plus the configured correction). Hysteresis and overheat protection apply as usual.
 3. **No usable sensor** - **limp mode**: an open-loop cycle that heats for a few minutes of every period (see below).
-4. **Zone sensor back** - normal control on the zone sensor resumes immediately.
+4. **Zone sensor back** - normal control on the zone sensor resumes immediately (after a [no-rise trip](#no-rise-check) its release rules apply).
 
 | Situation | What happens |
 |-----------|--------------|
@@ -158,6 +158,18 @@ SmartHeatZones never keeps heating on the strength of a sensor it cannot trust, 
 | Home Assistant restarts while a relay is on | The zone takes over the real relay state, so it can still switch that relay off. |
 
 The silence limit is set per zone in the zone settings (**Sensor silence limit**, 0.5 to 24 hours, default 2 hours). The 10 minute tolerance for an unavailable sensor and the one minute check interval are the constants `SENSOR_UNAVAILABLE_GRACE` and `WATCHDOG_INTERVAL` in `const.py`. After a Home Assistant restart with a dead sensor, the fault is declared only after the grace period or the silence limit has passed again, because state timestamps restart with Home Assistant.
+
+### No-rise check
+
+A reading can be available and still not see the heating: a backup sensor on another floor, or a frozen value. So a zone that heats on a reading must see it rise by **0.2 °C** within a window, **90 minutes** for radiators and **150 minutes** for underfloor heating by default (common settings, zone override, `0` = off). Each rise of 0.2 °C above the lowest value seen starts a new window, as does a pause in heating or a change of the sensor source.
+
+When a window passes without a rise, the zone goes to limp mode with `sensor_fault: no_temperature_rise`, fires the `no_rise` event and raises a notification. It stays there:
+
+- tripped on the **backup sensor**: until the zone sensor reports again;
+- tripped on the **zone sensor**: until its value differs by 0.2 °C from the value at the trip. A zone sensor that goes silent afterwards does not hand over to the backup;
+- in both cases until the zone is switched off and on again.
+
+With the default values a radiator zone whose sensor dies while it is heating trips before the silence limit, so it goes to limp mode and does not use its backup. The trip is kept in memory: after a restart the zone can heat for one more window. If the backup sensor's room is warming for another reason, or its value keeps moving up and down by 0.2 °C, the check does not trip.
 
 ### Limp mode
 
@@ -179,7 +191,7 @@ While neither the zone sensor nor a backup sensor can be trusted, the zone heats
 
 | Attribute | Meaning |
 |-----------|---------|
-| `sensor_fault` | Why the **zone sensor** is not trusted (`sensor_unavailable` / `sensor_stale`), `null` when it is fine. **It is also set while the zone runs normally on its backup sensor**: it no longer means "heating is off". |
+| `sensor_fault` | Why the **zone sensor** is not trusted (`sensor_unavailable` / `sensor_stale`, or `no_temperature_rise` after a [no-rise trip](#no-rise-check)), `null` when it is fine. **It is also set while the zone runs normally on its backup sensor**: it no longer means "heating is off". |
 | `sensor_source` | The sensor the zone runs on: `primary`, `backup` or `none` (limp mode). |
 | `limp_active` | `true` while limp mode controls the zone. |
 | `limp_on_minutes`, `limp_period_minutes` | The effective profile of the zone. |
@@ -188,7 +200,7 @@ While neither the zone sensor nor a backup sensor can be trusted, the zone heats
 | `relay_unavailable` | Relays that are currently `unavailable`/`unknown`. |
 | `reason` | Why the zone is (not) heating, as `{code, ...}` (see [Overview entity](#overview-entity)). Language-neutral, the dashboard translates it. |
 
-The attributes are the authoritative state. For automations (for example a phone notification while you are away) use `sensor_source`, `limp_active` or the event **`smartheatzones_failsafe`**, which is fired on every change with `zone`, `state` (`backup`, `limp`, `recovered`, `relay_unavailable`, `relay_recovered`), `cause`, a per-integration overview of the sensors (`groups`: several lost sensors in one integration point at a network or coordinator problem) and the unreachable relays. Events are transition hints only.
+The attributes are the authoritative state. For automations (for example a phone notification while you are away) use `sensor_source`, `limp_active` or the event **`smartheatzones_failsafe`**, which is fired on every change with `zone`, `state` (`backup`, `limp`, `no_rise`, `recovered`, `relay_unavailable`, `relay_recovered`), `cause`, a per-integration overview of the sensors (`groups`: several lost sensors in one integration point at a network or coordinator problem) and the unreachable relays. Events are transition hints only.
 
 The zone also shows a persistent notification in Home Assistant (one per cause, replaced when the state changes, dismissed on recovery and at startup). Its text follows the Home Assistant language (Hungarian and English).
 
@@ -196,6 +208,29 @@ The zone also shows a persistent notification in Home Assistant (one per cause, 
 
 - Changing the common settings reloads all zones. Changing the **boiler switch** is the exception: it is registered once per Home Assistant run and needs a restart (a warning is logged).
 - A relay that stays ON while Home Assistant or the wifi is down cannot be switched off by software. Use the device's own protection where it exists (for example the safe default state or an auto-off timer on the relay).
+
+## Heating history
+
+The integration keeps its own log, so the history does not depend on the recorder's retention.
+
+- **Recorded:** boiler on periods (from the boiler switch); per zone the heating periods (`hvac_action: heating`, so afterheat and limp mode count) and the current and target temperature on change. A lost sensor is recorded as `null`.
+- **Coverage:** the times that were really recorded, separately for the boiler and every zone. Outside of it there is no data; inside it without a period nothing ran.
+- **Storage:** `.storage/smartheatzones.history_<UTC date>`, one file per day, saved every 5 minutes and when Home Assistant stops. After a power cut at most the last 5 minutes are missing. Older days are removed after the retention set in the common settings.
+- **Not backfilled:** the log starts when this version is installed.
+
+### Reading it
+
+Websocket command, for every signed-in user:
+
+```json
+{"type": "smartheatzones/history", "start": "2026-12-14T00:00:00+01:00", "end": "2026-12-21T00:00:00+01:00"}
+```
+
+One request covers at most 32 days. The answer holds `schema`, `retention_days`, `boiler` (`coverage`, `periods`) and `zones[]` (`entity_id`, `name`, `coverage`, `periods`, `samples` as `[time, current, target]`). Times are epoch milliseconds. A period keeps its real start, and a third element `true` marks one that continues across a short gap (a restart), so it is not a new start. The overview entity carries `history_schema` while the log is running.
+
+- `continued` is set only across a gap of 10 minutes or less; after a longer outage the run counts as a new start.
+- `start` is limited to the retention and `end` to now.
+- Errors: `invalid_format` (no time zone, `start` not before `end`, or more than 32 days), `not_found` (no log is running), `unknown_error` (reading failed, see the log).
 
 ## Overview entity
 

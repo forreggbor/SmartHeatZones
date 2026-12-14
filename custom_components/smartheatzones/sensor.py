@@ -36,7 +36,7 @@ class OverviewSensor(SensorEntity):
     _attr_unique_id = "smartheatzones_overview"
     _attr_icon = "mdi:radiator"
     # The data is rebuilt every minute and is large: keep it out of the recorder (the card does not read its history)
-    _unrecorded_attributes = frozenset({"schema", "updated", "boiler", "zones", "health"})
+    _unrecorded_attributes = frozenset({"schema", "updated", "boiler", "zones", "health", "history_schema"})
 
     def __init__(self, hass: HomeAssistant, boiler: BoilerManager):
         self.hass = hass

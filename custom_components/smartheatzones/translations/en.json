@@ -17,7 +17,10 @@
           "limp_underfloor_on_min": "Limp mode – underfloor: minutes on",
           "limp_underfloor_period_min": "Limp mode – underfloor: period (minutes)",
           "limp_outdoor_cutoff": "Limp mode – outdoor cut-off (°C)",
-          "outdoor_backup_sensor": "Backup outdoor source (optional)"
+          "outdoor_backup_sensor": "Backup outdoor source (optional)",
+          "no_rise_radiator_min": "No-rise check – radiator: minutes",
+          "no_rise_underfloor_min": "No-rise check – underfloor: minutes",
+          "history_days": "History retention (days)"
         },
         "data_description": {
           "boiler_main": "Shared main boiler switch (same for all zones)",
@@ -31,7 +34,10 @@
           "limp_underfloor_on_min": "When a zone's sensor cannot be trusted and there is no backup, an underfloor zone heats this many minutes per period (0 = no heating).",
           "limp_underfloor_period_min": "Length of the cycle in minutes (10–720).",
           "limp_outdoor_cutoff": "When the outdoor temperature (or its estimate) reaches this value, limp mode does not heat (summer protection). Leave empty to disable.",
-          "outdoor_backup_sensor": "Weather entity (weather.*) or sensor that limp mode uses when the outdoor sensor is gone."
+          "outdoor_backup_sensor": "Weather entity (weather.*) or sensor that limp mode uses when the outdoor sensor is gone.",
+          "no_rise_radiator_min": "If a radiator zone heats this long without the temperature rising by 0.2 °C, it switches to limp mode. 0 switches the check off.",
+          "no_rise_underfloor_min": "The same for underfloor zones. 0 switches the check off.",
+          "history_days": "How many days the own heating history is kept (7 to 365)."
         }
       },
       "zone": {
@@ -50,7 +56,8 @@
           "backup_sensor": "Backup temperature sensor (optional)",
           "backup_sensor_offset": "Backup sensor correction (°C)",
           "limp_on_min": "Limp mode override: minutes on",
-          "limp_period_min": "Limp mode override: period (minutes)"
+          "limp_period_min": "Limp mode override: period (minutes)",
+          "no_rise_min": "No-rise check: minutes"
         },
         "data_description": {
           "title": "Unique name for the heating zone (e.g. Ground Floor, Upstairs)",
@@ -65,7 +72,8 @@
           "backup_sensor": "If the zone sensor is lost, the zone switches to this one. If it is lost too, limp mode starts.",
           "backup_sensor_offset": "Added to the backup sensor reading (for example a negative value for a radiator-mounted sensor).",
           "limp_on_min": "Leave empty to use the common setting. Fill in both override fields together.",
-          "limp_period_min": "Leave empty to use the common setting. Fill in both override fields together."
+          "limp_period_min": "Leave empty to use the common setting. Fill in both override fields together.",
+          "no_rise_min": "Empty inherits the common setting of the heating mode; 0 switches the check off for this zone."
         }
       }
     },
@@ -101,7 +109,10 @@
           "limp_underfloor_on_min": "Limp mode – underfloor: minutes on",
           "limp_underfloor_period_min": "Limp mode – underfloor: period (minutes)",
           "limp_outdoor_cutoff": "Limp mode – outdoor cut-off (°C)",
-          "outdoor_backup_sensor": "Backup outdoor source (optional)"
+          "outdoor_backup_sensor": "Backup outdoor source (optional)",
+          "no_rise_radiator_min": "No-rise check – radiator: minutes",
+          "no_rise_underfloor_min": "No-rise check – underfloor: minutes",
+          "history_days": "History retention (days)"
         },
         "data_description": {
           "boiler_main": "Shared main boiler switch (same for all zones)",
@@ -115,7 +126,10 @@
           "limp_underfloor_on_min": "When a zone's sensor cannot be trusted and there is no backup, an underfloor zone heats this many minutes per period (0 = no heating).",
           "limp_underfloor_period_min": "Length of the cycle in minutes (10–720).",
           "limp_outdoor_cutoff": "When the outdoor temperature (or its estimate) reaches this value, limp mode does not heat (summer protection). Leave empty to disable.",
-          "outdoor_backup_sensor": "Weather entity (weather.*) or sensor that limp mode uses when the outdoor sensor is gone."
+          "outdoor_backup_sensor": "Weather entity (weather.*) or sensor that limp mode uses when the outdoor sensor is gone.",
+          "no_rise_radiator_min": "If a radiator zone heats this long without the temperature rising by 0.2 °C, it switches to limp mode. 0 switches the check off.",
+          "no_rise_underfloor_min": "The same for underfloor zones. 0 switches the check off.",
+          "history_days": "How many days the own heating history is kept (7 to 365)."
         }
       },
       "zone": {
@@ -149,7 +163,8 @@
           "backup_sensor": "Backup temperature sensor (optional)",
           "backup_sensor_offset": "Backup sensor correction (°C)",
           "limp_on_min": "Limp mode override: minutes on",
-          "limp_period_min": "Limp mode override: period (minutes)"
+          "limp_period_min": "Limp mode override: period (minutes)",
+          "no_rise_min": "No-rise check: minutes"
         },
         "data_description": {
           "heating_mode": "Select heating mode based on your zone type",
@@ -167,7 +182,8 @@
           "backup_sensor": "If the zone sensor is lost, the zone switches to this one. If it is lost too, limp mode starts.",
           "backup_sensor_offset": "Added to the backup sensor reading (for example a negative value for a radiator-mounted sensor).",
           "limp_on_min": "Leave empty to use the common setting. Fill in both override fields together.",
-          "limp_period_min": "Leave empty to use the common setting. Fill in both override fields together."
+          "limp_period_min": "Leave empty to use the common setting. Fill in both override fields together.",
+          "no_rise_min": "Empty inherits the common setting of the heating mode; 0 switches the check off for this zone."
         }
       }
     },
@@ -248,6 +264,9 @@
     },
     "failsafe_sensor_limp": {
       "message": "No usable temperature sensor in zone {zone} ({cause}). Limp mode: heating {on} minutes every {period} minutes.{diagnosis}"
+    },
+    "failsafe_no_rise": {
+      "message": "Zone {zone} heated for {minutes} minutes without {sensor} rising ({cause}). Limp mode: heating {on} of every {period} minutes. Check the sensor, the zone relay and the boiler.{diagnosis}"
     },
     "failsafe_relay": {
       "message": "The relay(s) of zone {zone} have been unreachable for {minutes} minutes: {relays}. The heating cannot be controlled until they are back."

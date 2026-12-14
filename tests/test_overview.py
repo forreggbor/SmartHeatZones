@@ -130,11 +130,11 @@ async def test_health_groups_have_totals_and_no_entity_lists(hass, freezer):
 async def test_unloading_the_common_entry_removes_the_entity_and_a_reload_keeps_one(hass):
     await setup_zone(hass, temp="23.0")
     common = common_entry(hass)
-    assert len(boiler_of(hass)._listeners) == 1
+    assert len(boiler_of(hass)._listeners) == 2  # the overview and the history recorder
 
     assert await hass.config_entries.async_reload(common.entry_id)
     await hass.async_block_till_done()
-    assert len(boiler_of(hass)._listeners) == 1
+    assert len(boiler_of(hass)._listeners) == 2
     assert len([s for s in hass.states.async_all("sensor") if s.entity_id == OVERVIEW]) == 1
 
     assert await hass.config_entries.async_unload(common.entry_id)

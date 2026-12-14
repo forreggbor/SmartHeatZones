@@ -36,6 +36,7 @@ import logging
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers import selector
+from .history_recorder import history_retention_schema
 from .limp import (
     COMMON_NULL_KEYS,
     COMMON_OPTIONAL_KEYS,
@@ -137,6 +138,7 @@ class SmartHeatZonesOptionsFlowHandler(config_entries.OptionsFlow):
                 if outdoor_value in ("", None):
                 # Remove key from config: HA treats missing selector key as unset
                     user_input.pop(CONF_OUTDOOR_SENSOR, None)
+                    self._data.pop(CONF_OUTDOOR_SENSOR, None)
                 # Disable adaptive hysteresis, because outdoor sensor is required for it
                     _LOGGER.info("[SmartHeatZones] Outdoor sensor removed → disabling adaptive hysteresis")
                     user_input[CONF_ADAPTIVE_HYSTERESIS] = False
@@ -158,7 +160,8 @@ class SmartHeatZonesOptionsFlowHandler(config_entries.OptionsFlow):
                 ),
                 vol.Optional(
                     CONF_OUTDOOR_SENSOR,
-                    default=self._data.get(CONF_OUTDOOR_SENSOR) if self._data.get(CONF_OUTDOOR_SENSOR) else None
+                    # a suggested value, not a default: the field can be left empty or cleared
+                    description={"suggested_value": self._data.get(CONF_OUTDOOR_SENSOR) or None}
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain="sensor")
                 ),
@@ -187,7 +190,7 @@ class SmartHeatZonesOptionsFlowHandler(config_entries.OptionsFlow):
                     default=self._data.get(CONF_ADAPTIVE_HYSTERESIS, DEFAULT_ADAPTIVE_HYSTERESIS)
                 ): selector.BooleanSelector(),
             }
-        ).extend(common_limp_schema(self._data))
+        ).extend(common_limp_schema(self._data)).extend(history_retention_schema(self._data))
 
         return self.async_show_form(
             step_id="common_settings",
@@ -343,8 +346,7 @@ class SmartHeatZonesOptionsFlowHandler(config_entries.OptionsFlow):
             schema = schema.extend({
                 vol.Optional(
                     f"label_{i}",
-                    default=block.get("label", f"{i}. napszak"),
-                    description=f"🕐 {i}. időszak neve"
+                    default=block.get("label", f"{i}. napszak")
                 ): selector.TextSelector(
                     selector.TextSelectorConfig(type="text")
                 ),
@@ -353,8 +355,7 @@ class SmartHeatZonesOptionsFlowHandler(config_entries.OptionsFlow):
             schema = schema.extend({
                 vol.Optional(
                     f"start_{i}",
-                    default=block.get("start", "00:00")[:5],
-                    description=f"⏰ Kezdés (óra:perc)"
+                    default=block.get("start", "00:00")[:5]
                 ): selector.TimeSelector(
                     selector.TimeSelectorConfig()
                 ),
@@ -363,8 +364,7 @@ class SmartHeatZonesOptionsFlowHandler(config_entries.OptionsFlow):
             schema = schema.extend({
                 vol.Optional(
                     f"end_{i}",
-                    default=block.get("end", "06:00")[:5],
-                    description=f"⏰ Vége (óra:perc)"
+                    default=block.get("end", "06:00")[:5]
                 ): selector.TimeSelector(
                     selector.TimeSelectorConfig()
                 ),
@@ -373,8 +373,7 @@ class SmartHeatZonesOptionsFlowHandler(config_entries.OptionsFlow):
             schema = schema.extend({
                 vol.Optional(
                     f"temp_{i}",
-                    default=block.get("temp", 20.0),
-                    description=f"🌡️ Célhőmérséklet"
+                    default=block.get("temp", 20.0)
                 ): selector.NumberSelector(
                     selector.NumberSelectorConfig(
                         min=5, max=30, step=0.5,

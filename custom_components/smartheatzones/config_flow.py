@@ -33,6 +33,7 @@ from homeassistant import config_entries
 from homeassistant.helpers import selector
 from homeassistant.core import callback
 
+from .history_recorder import history_retention_schema
 from .limp import (
     COMMON_NULL_KEYS,
     COMMON_OPTIONAL_KEYS,
@@ -183,7 +184,7 @@ class SmartHeatZonesFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                     default=DEFAULT_ADAPTIVE_HYSTERESIS
                 ): selector.BooleanSelector(),
             }
-        ).extend(common_limp_schema({}))
+        ).extend(common_limp_schema({})).extend(history_retention_schema({}))
 
         return self.async_show_form(
             step_id="common_settings",

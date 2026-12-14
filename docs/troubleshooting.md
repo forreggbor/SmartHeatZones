@@ -16,6 +16,20 @@
 
 ---
 
+**Issue: Zone shows `sensor_fault: no_temperature_rise`**
+
+**Possible Causes:**
+- The zone runs on a backup sensor that does not feel this zone's heating
+- The sensor's value is frozen, or the sensor sits where the heat does not reach it
+- No heat arrives: the zone relay or valve does not open, or the boiler does not run
+
+**Solution:**
+1. Check the sensor named in the notification, then the zone relay and the boiler
+2. The zone stays in limp mode until the reading changes by 0.2 °C (when its own sensor tripped), the own sensor reports again (when the backup tripped), or you switch the zone off and on
+3. If a slow room trips although everything works, raise the window in the settings
+
+---
+
 **Issue: "Common settings must be configured first" error when creating zone**
 
 **Solution:**

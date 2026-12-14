@@ -77,6 +77,7 @@ from homeassistant.util import dt as dt_util
 
 from . import notifications
 from .limp import resolve_limp
+from .rise_guard import RiseGuard, resolve_rise_window
 from .sensor_health import (
     OutdoorWindow,
     effective_outdoor,
@@ -122,6 +123,7 @@ from .const import (
     LOG_PREFIX,
     ERR_OVERHEAT,
     EVENT_FAILSAFE,
+    FAULT_NO_RISE,
     RELAY_UNAVAILABLE_NOTICE_AFTER,
     SENSOR_BAD_STATES,
     SENSOR_SOURCE_BACKUP,
@@ -184,6 +186,7 @@ async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities):
     backup_sensor = zone_data.get(CONF_BACKUP_SENSOR)
     backup_offset = zone_data.get(CONF_BACKUP_SENSOR_OFFSET, DEFAULT_BACKUP_SENSOR_OFFSET)
     limp_on, limp_period = resolve_limp(common_settings, zone_data, heating_mode, name)
+    rise_window = resolve_rise_window(common_settings, zone_data, heating_mode, name)
     
     if not schedule:
         _LOGGER.warning(
@@ -231,6 +234,7 @@ async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities):
         limp_period_minutes=limp_period,
         limp_outdoor_cutoff=limp_cutoff,
         outdoor_backup_entity_id=outdoor_backup,
+        rise_window=rise_window,
         afterheat=afterheat,
     )
     async_add_entities([entity])
@@ -276,6 +280,7 @@ class SmartHeatZoneClimate(ClimateEntity, RestoreEntity):
         limp_period_minutes: int,
         limp_outdoor_cutoff: Optional[float],
         outdoor_backup_entity_id: Optional[str],
+        rise_window: Optional[timedelta],
         afterheat: bool = False,
     ):
         """Initialize zone thermostat."""
@@ -308,6 +313,9 @@ class SmartHeatZoneClimate(ClimateEntity, RestoreEntity):
         self._backup_sensor_entity_id = backup_sensor_entity_id
         self._backup_sensor_offset = float(backup_sensor_offset or 0.0)
         self._limp_on_minutes = limp_on_minutes
+        # No-rise guard: heating without the temperature rising switches the zone to limp mode
+        self._rise_guard = RiseGuard(rise_window)
+        self._rise_primary_problem: Optional[str] = None  # own sensor problem seen while tripped, to log changes only
         self._limp_period_minutes = limp_period_minutes
 
         # Runtime state
@@ -699,6 +707,10 @@ class SmartHeatZoneClimate(ClimateEntity, RestoreEntity):
                 self._sensor_problem()  # an unreadable value counts like "unavailable"
                 return
 
+            if self._rise_guard.tripped:
+                await self._run_sensor_chain()  # decides whether this value releases the trip
+                return
+
             self._current_temp = value
             self._sensor_bad_since = None
             if self._sensor_fault:
@@ -831,7 +843,7 @@ class SmartHeatZoneClimate(ClimateEntity, RestoreEntity):
 
     async def _announce_sensor_state(self, state: str, cause: Optional[str]) -> None:
         """
-        Report a sensor fail-safe state change ("backup", "limp" or "recovered") once.
+        Report a sensor fail-safe state change ("backup", "limp", "no_rise" or "recovered") once.
 
         Fires the smartheatzones_failsafe event and creates/replaces (or, on recovery, dismisses) the
         zone's sensor notification. Never raises: a broken notifier must not disturb the control.
@@ -871,7 +883,15 @@ class SmartHeatZoneClimate(ClimateEntity, RestoreEntity):
             if any(info["bad"] >= 2 for info in groups.values()):
                 diagnosis += " " + await notifications.async_text(self.hass, "failsafe_diagnosis_network")
 
-            if state == "backup":
+            if state == "no_rise":
+                source = self._rise_guard.tripped[0]
+                await notifications.async_notify(
+                    self.hass, self.name, notifications.CAUSE_SENSOR, "failsafe_no_rise",
+                    cause=cause, minutes=int(self._rise_guard.window.total_seconds() // 60),
+                    sensor=self._backup_sensor_entity_id if source == SENSOR_SOURCE_BACKUP else self._sensor_entity_id,
+                    on=self._limp_on_minutes, period=self._limp_period_minutes, diagnosis=diagnosis,
+                )
+            elif state == "backup":
                 await notifications.async_notify(
                     self.hass, self.name, notifications.CAUSE_SENSOR, "failsafe_sensor_backup",
                     cause=cause, backup=self._backup_sensor_entity_id, diagnosis=diagnosis,
@@ -927,6 +947,17 @@ class SmartHeatZoneClimate(ClimateEntity, RestoreEntity):
         """
         problem = self._sensor_problem()
 
+        if self._rise_guard.tripped:
+            value = self._primary_value() if problem is None else None
+            if not self._rise_guard.recovered(value):
+                await self._hold_no_rise(problem)
+                return
+            _LOGGER.warning(
+                "%s [%s] No-rise trip released: the zone's own sensor reads %.2f°C", LOG_PREFIX, self.name, value
+            )
+            self._rise_guard.reset()
+            self._rise_primary_problem = None
+
         if problem is None:
             if self._sensor_fault is not None:
                 state = self.hass.states.get(self._sensor_entity_id)
@@ -969,6 +1000,49 @@ class SmartHeatZoneClimate(ClimateEntity, RestoreEntity):
                 )
             await self._announce_sensor_state("limp", self._sensor_fault)
             await self._apply_limp()
+        self.async_write_ha_state()
+
+    # ==================================================================================
+    # NO-RISE GUARD (heating that the controlling temperature does not see)
+    # ==================================================================================
+
+    def _primary_value(self) -> Optional[float]:
+        """The number the zone's own sensor shows right now, or None."""
+        state = self.hass.states.get(self._sensor_entity_id) if self._sensor_entity_id else None
+        try:
+            return float(state.state)
+        except (AttributeError, ValueError, TypeError):
+            return None
+
+    def _check_rise(self):
+        """Feed the guard with what the zone is doing right now."""
+        if self._rise_guard.observe(self._is_heating, self._sensor_source, self._current_temp, dt_util.utcnow()):
+            _LOGGER.error(
+                "%s [%s] NO-RISE: heated for %d min without a rise of the %s sensor (%.2f°C) - limp mode",
+                LOG_PREFIX, self.name, self._rise_guard.window.total_seconds() // 60,
+                self._sensor_source, self._current_temp
+            )
+
+    def _release_rise_trip(self, why: str):
+        """Drop a trip on an action of the user."""
+        if self._rise_guard.tripped:
+            _LOGGER.warning("%s [%s] No-rise trip released: %s", LOG_PREFIX, self.name, why)
+            self._rise_primary_problem = None
+        self._rise_guard.reset()
+
+    async def _hold_no_rise(self, problem: Optional[str]):
+        """While tripped no reading is used: limp mode, whatever the zone's own sensor does."""
+        if problem != self._rise_primary_problem:
+            if problem:
+                _LOGGER.warning("%s [%s] Tripped zone: own sensor is now %s", LOG_PREFIX, self.name, problem)
+            self._rise_primary_problem = problem
+        if self._sensor_fault != FAULT_NO_RISE or self._sensor_source != SENSOR_SOURCE_NONE:
+            self._sensor_fault = FAULT_NO_RISE
+            self._sensor_source = SENSOR_SOURCE_NONE
+            self._current_temp = None
+            self._limp_state = None
+        await self._announce_sensor_state("no_rise", problem or FAULT_NO_RISE)
+        await self._apply_limp()
         self.async_write_ha_state()
 
     # ==================================================================================
@@ -1042,6 +1116,11 @@ class SmartHeatZoneClimate(ClimateEntity, RestoreEntity):
 
         Both parts are isolated: an error in one is logged and never stops the other.
         """
+        try:
+            self._check_rise()  # before the sensor chain, which applies a trip
+        except Exception:
+            _LOGGER.exception("%s [%s] Watchdog: no-rise check FAILED", LOG_PREFIX, self.name)
+
         try:
             await self._run_sensor_chain()
         except Exception:
@@ -1195,6 +1274,7 @@ class SmartHeatZoneClimate(ClimateEntity, RestoreEntity):
 
         # NEW v1.6.0: Always ensure HVAC is in HEAT mode when changing presets
         if self._hvac_mode == HVACMode.OFF:
+            self._release_rise_trip("preset set on a switched off zone")
             self._hvac_mode = HVACMode.HEAT
             _LOGGER.info("%s [%s] Auto-switched to HEAT mode", LOG_PREFIX, self.name)
 
@@ -1366,6 +1446,8 @@ class SmartHeatZoneClimate(ClimateEntity, RestoreEntity):
 
         self._is_heating = enable
         self._afterheat_joined = enable and afterheat
+        if not enable:
+            self._rise_guard.restart()
         state_txt = "ON" if enable else "OFF"
 
         if enable:
@@ -1429,6 +1511,7 @@ class SmartHeatZoneClimate(ClimateEntity, RestoreEntity):
 
         # NEW v1.6.0: Always set to HEAT mode when adjusting temperature
         if self._hvac_mode == HVACMode.OFF:
+            self._release_rise_trip("temperature set on a switched off zone")
             self._hvac_mode = HVACMode.HEAT
             _LOGGER.info("%s [%s] Temperature adjusted → Auto-switched to HEAT", LOG_PREFIX, self.name)
 
@@ -1443,6 +1526,8 @@ class SmartHeatZoneClimate(ClimateEntity, RestoreEntity):
         """Set HVAC mode (explicit OFF control)."""
         old_mode = self._hvac_mode
         self._hvac_mode = hvac_mode
+        if old_mode == HVACMode.OFF and hvac_mode != HVACMode.OFF:
+            self._release_rise_trip("zone switched on again")
         _LOGGER.info("%s [%s] HVAC: %s → %s", LOG_PREFIX, self.name, old_mode, hvac_mode)
         await self._evaluate_heating()
         self.async_write_ha_state()

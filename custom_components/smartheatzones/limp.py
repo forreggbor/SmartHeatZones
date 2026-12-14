@@ -18,6 +18,12 @@ from .const import (
     CONF_BACKUP_SENSOR_OFFSET,
     CONF_LIMP_OUTDOOR_CUTOFF,
     CONF_OUTDOOR_BACKUP_SENSOR,
+    CONF_RISE_WINDOW,
+    CONF_RISE_WINDOW_RADIATOR,
+    CONF_RISE_WINDOW_UNDERFLOOR,
+    DEFAULT_RISE_WINDOW_RADIATOR,
+    DEFAULT_RISE_WINDOW_UNDERFLOOR,
+    MAX_RISE_WINDOW,
     DEFAULT_BACKUP_SENSOR_OFFSET,
     DEFAULT_LIMP_OUTDOOR_CUTOFF,
     CONF_LIMP_ON,
@@ -158,15 +164,17 @@ COMMON_OPTIONAL_KEYS = (
     CONF_LIMP_UNDERFLOOR_PERIOD,
     CONF_LIMP_OUTDOOR_CUTOFF,
     CONF_OUTDOOR_BACKUP_SENSOR,
+    CONF_RISE_WINDOW_RADIATOR,
+    CONF_RISE_WINDOW_UNDERFLOOR,
 )
 COMMON_NULL_KEYS = (CONF_LIMP_OUTDOOR_CUTOFF,)
-ZONE_OPTIONAL_KEYS = (CONF_BACKUP_SENSOR, CONF_BACKUP_SENSOR_OFFSET, CONF_LIMP_ON, CONF_LIMP_PERIOD)
+ZONE_OPTIONAL_KEYS = (CONF_BACKUP_SENSOR, CONF_BACKUP_SENSOR_OFFSET, CONF_LIMP_ON, CONF_LIMP_PERIOD, CONF_RISE_WINDOW)
 
 
-def _minutes() -> selector.NumberSelector:
+def _minutes(maximum: int = MAX_LIMP_PERIOD) -> selector.NumberSelector:
     """Number box for minutes."""
     return selector.NumberSelector(
-        selector.NumberSelectorConfig(min=0, max=MAX_LIMP_PERIOD, step=1, unit_of_measurement="min", mode="box")
+        selector.NumberSelectorConfig(min=0, max=maximum, step=1, unit_of_measurement="min", mode="box")
     )
 
 
@@ -188,6 +196,8 @@ def common_limp_schema(values: dict) -> dict:
         vol.Optional(CONF_OUTDOOR_BACKUP_SENSOR, description=_suggest(values.get(CONF_OUTDOOR_BACKUP_SENSOR))): selector.EntitySelector(
             selector.EntitySelectorConfig(domain=["weather", "sensor"])
         ),
+        vol.Optional(CONF_RISE_WINDOW_RADIATOR, description=_suggest(values.get(CONF_RISE_WINDOW_RADIATOR, DEFAULT_RISE_WINDOW_RADIATOR))): _minutes(MAX_RISE_WINDOW),
+        vol.Optional(CONF_RISE_WINDOW_UNDERFLOOR, description=_suggest(values.get(CONF_RISE_WINDOW_UNDERFLOOR, DEFAULT_RISE_WINDOW_UNDERFLOOR))): _minutes(MAX_RISE_WINDOW),
     }
 
 
@@ -202,4 +212,5 @@ def zone_limp_schema(values: dict) -> dict:
         ),
         vol.Optional(CONF_LIMP_ON, description=_suggest(values.get(CONF_LIMP_ON))): _minutes(),
         vol.Optional(CONF_LIMP_PERIOD, description=_suggest(values.get(CONF_LIMP_PERIOD))): _minutes(),
+        vol.Optional(CONF_RISE_WINDOW, description=_suggest(values.get(CONF_RISE_WINDOW))): _minutes(MAX_RISE_WINDOW),
     }

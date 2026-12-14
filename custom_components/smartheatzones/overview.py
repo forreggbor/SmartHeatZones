@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 
 from .boiler_manager import BoilerManager
 from .climate import _get_common_settings
-from .const import CONF_BOILER_MAIN, OVERVIEW_SCHEMA
+from .const import CONF_BOILER_MAIN, DATA_HISTORY, DOMAIN, HISTORY_SCHEMA, OVERVIEW_SCHEMA
 from .sensor_health import group_overview
 
 
@@ -31,7 +31,9 @@ def build_overview(hass: HomeAssistant, boiler: BoilerManager, now: datetime) ->
             key: {"total": group["total"], "bad": group["bad"]}
             for key, group in group_overview(hass, ids, stale, now).items()
         }
+    history = {"history_schema": HISTORY_SCHEMA} if DATA_HISTORY in hass.data.get(DOMAIN, {}) else {}
     return {
+        **history,
         "schema": OVERVIEW_SCHEMA,
         "updated": now.isoformat(),
         "boiler": {"entity": _boiler_entity(hass, boiler), **boiler.stats()},
