@@ -137,6 +137,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
             LOG_PREFIX, entry.title
         )
         raise ConfigEntryNotReady(ERR_NO_COMMON_SETTINGS)
+    if DATA_COMMON_SETTINGS not in hass.data[DOMAIN]:
+        # The entry exists but is not set up yet (zones and common settings start in parallel): retry
+        _LOGGER.warning(
+            "%s Zone '%s' waits for the common settings to load - retrying", LOG_PREFIX, entry.title
+        )
+        raise ConfigEntryNotReady(ERR_NO_COMMON_SETTINGS)
 
     # Initialize BoilerManager (shared singleton)
     if DATA_BOILER_MAIN not in hass.data[DOMAIN]:

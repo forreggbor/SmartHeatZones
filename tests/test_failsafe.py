@@ -1,6 +1,7 @@
 """Safety behavior of a zone: sensor fail-safe, failed relay commands and startup state."""
 from datetime import timedelta
 
+from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.core import HomeAssistant, State
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
@@ -395,3 +396,33 @@ async def test_a_boiler_switched_on_by_hand_later_is_not_overridden(hass, freeze
     hass.states.async_set(BOILER, "on")  # switched on by hand
     await advance(hass, freezer, minutes=2)
     assert commands(off, BOILER) == []
+
+
+async def test_zone_waits_for_the_common_settings_and_is_created_when_they_load(hass, freezer):
+    """A zone set up before the common settings is retried, not left loaded without an entity (#37)."""
+    hass.states.async_set(SENSOR, "19.0")
+    hass.states.async_set(RELAY, "off")
+    hass.states.async_set(BOILER, "off")
+    common = MockConfigEntry(
+        domain=DOMAIN, title="Common", version=2, disabled_by=ConfigEntryDisabler.USER,
+        data={CONF_IS_COMMON_SETTINGS: True, CONF_BOILER_MAIN: BOILER, CONF_HYSTERESIS: 0.5, CONF_OVERHEAT_PROTECTION: 26.0},
+    )
+    common.add_to_hass(hass)
+    zone = MockConfigEntry(
+        domain=DOMAIN, title="Living", version=2,
+        data={CONF_SENSOR: SENSOR, CONF_ZONE_RELAYS: [RELAY], CONF_SCHEDULE: []},
+    )
+    zone.add_to_hass(hass)
+    await hass.config_entries.async_setup(zone.entry_id)
+    await hass.async_block_till_done()
+    assert zone.state is ConfigEntryState.SETUP_RETRY
+
+    await hass.config_entries.async_set_disabled_by(common.entry_id, None)
+    await hass.async_block_till_done()
+    for _ in range(3):  # the retry timer may fire while the common settings are still starting
+        await advance(hass, freezer, seconds=30)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        if zone.state is ConfigEntryState.LOADED:
+            break
+    assert zone.state is ConfigEntryState.LOADED
+    assert hass.states.get(CLIMATE) is not None and hass.states.get(CLIMATE).state != "unavailable"

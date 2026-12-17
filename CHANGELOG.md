@@ -2,6 +2,16 @@
 
 This is the single changelog of the project. Detailed notes of older releases are kept in [docs/release-notes](docs/release-notes/).
 
+## Version 1.16.1 (2026-12-17) – Patch Release
+
+| Category | Description |
+|----------|-------------|
+| Fixed    | A zone no longer stays without a thermostat entity after a Home Assistant restart |
+
+### Fixed
+
+- **Zone missing after a restart.** After a Home Assistant restart a zone could start before the common settings were loaded and then stayed "loaded" without its thermostat, so it showed as unavailable until it was reloaded by hand. The zone now waits for the common settings and sets itself up automatically a few seconds later (closes #37).
+
 ## Version 1.16.0 (2026-12-14) – Feature Release
 
 | Category | Description |

@@ -71,6 +71,7 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import dt as dt_util
@@ -171,7 +172,8 @@ async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities):
             "%s [%s] Cannot create zone - common settings not found!",
             LOG_PREFIX, name
         )
-        return
+        # Never leave a loaded entry without an entity: HA retries the setup
+        raise ConfigEntryNotReady("Common settings not loaded yet")
 
     # Zone-specific config
     sensor = zone_data.get(CONF_SENSOR)
